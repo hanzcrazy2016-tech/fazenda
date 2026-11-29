@@ -139,7 +139,7 @@ func _check_invalid_interactions() -> void:
 	plot.grow_timer = 999.0
 	plot.player_near = true
 	_place_player_near(plot)
-	await _press_key(69)
+	await _press_key(70)
 	await _wait_physics(2)
 	if _player.action_name != "":
 		_fail("E on GROWING plot must leave action_name empty (got %s)" % _player.action_name)
@@ -155,7 +155,7 @@ func _check_invalid_interactions() -> void:
 	for p in _world.plots:
 		p.player_near = false
 	_place_player_at(Vector3(-11.0, 0.7, -10.0))
-	await _press_key(69)
+	await _press_key(70)
 	await _wait_physics(2)
 	if _player.action_name != "":
 		_fail("out-of-range E must leave action_name empty (got %s)" % _player.action_name)
@@ -200,7 +200,7 @@ func _check_acted_plot_cleared() -> void:
 	plot.grow_timer = 0.0
 	plot.player_near = true
 	_place_player_near(plot)
-	await _press_key(69)
+	await _press_key(70)
 	await _wait_physics(2)
 	if _player.action_name != "Plant":
 		_fail("successful E must start Plant (got %s)" % _player.action_name)

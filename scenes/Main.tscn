@@ -105,7 +105,7 @@ offset_right = 620.0
 offset_bottom = 84.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.75)
 theme_override_constants/outline_size = 4
-text = "WASD: andar | Shift: correr | Espaço: pular | E: interagir | Rodinha: zoom | Esc: mouse
+text = "WASD: andar | Shift: correr | Espaço: pular | F: interagir | E: inventário | Rodinha: zoom | Esc: mouse
 Fazenda low-poly - colha 3 cultivos"
 
 [node name="HUD" type="Control" parent="CanvasLayer" unique_id=300000001]

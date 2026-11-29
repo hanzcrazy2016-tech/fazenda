@@ -22,6 +22,7 @@ extends CharacterBody3D
 
 const MODEL_SCENE := preload("res://assets/models/person.glb")
 const ACTION_FX := preload("res://scripts/action_fx.gd")
+const INVENTORY_SCRIPT := preload("res://scripts/inventory.gd")
 
 # Contrato fixo de clipes (mesmos nomes exportados do Blender/GLB).
 const PLAY_ANIM_IDLE := "Idle"
@@ -68,6 +69,7 @@ var move_queued: bool = false
 # Canteiro que realmente recebeu o E (não apenas o olhado/HUD).
 var acted_plot: Node3D = null
 var current_prompt: String = ""
+var inventory: Inventory = INVENTORY_SCRIPT.new()
 var targeted_plot: Node3D = null
 var target_info: Dictionary = {}
 var _model: Node3D
@@ -106,6 +108,9 @@ func get_interaction_prompt() -> String:
 func get_target_info() -> Dictionary:
 	return target_info
 
+func get_inventory() -> Inventory:
+	return inventory
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
@@ -115,6 +120,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			jump_queued = true
 		if event.is_action("interact"):
 			interact_queued = true
+		if event.is_action("inventory"):
+			inventory.toggle()
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if inventory.open else Input.MOUSE_MODE_CAPTURED)
+		if event is InputEventKey:
+			for i in range(8):
+				if event.keycode == KEY_1 + i or event.physical_keycode == KEY_1 + i:
+					inventory.select_slot(i)
 		if event.is_action("move_forward") or event.is_action("move_back") 			or event.is_action("move_left") or event.is_action("move_right"):
 			move_queued = true
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
@@ -129,7 +141,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			spring_arm.spring_length = clamp(spring_arm.spring_length + CAM_ZOOM_STEP, CAM_ZOOM_MIN, CAM_ZOOM_MAX)
 	if event.is_action_pressed("ui_cancel"):
-		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		if inventory.open:
+			inventory.close()
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		elif Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -304,14 +319,21 @@ func _update_interaction() -> void:
 		return
 	if not (plot.has_method("can_interact") and plot.can_interact()):
 		return
+	var kind: int = int(plot.get("kind"))
+	if plot.get("state") == 0 and inventory.seed_count(kind) <= 0:
+		current_prompt = "Sem semente de " + INVENTORY_SCRIPT.CROP_NAMES[kind]
+		return
 	var result: Variant = plot.interact(self)
 	var action: String = ""
 	if result is String:
 		action = result
 	if action == PLAY_ANIM_PLANT:
+		inventory.consume_seed(kind)
 		acted_plot = plot
 		play_action(PLAY_ANIM_PLANT, PLANT_TIME)
 	elif action == PLAY_ANIM_HARVEST:
+		inventory.add_harvest(kind, 1)
+		inventory.add_seed(kind, 1)
 		acted_plot = plot
 		play_action(PLAY_ANIM_HARVEST, HARVEST_TIME)
 		ACTION_FX.harvest_pop(plot.global_position)

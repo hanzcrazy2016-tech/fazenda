@@ -199,13 +199,15 @@ func _physics_process(delta: float) -> void:
 	if was_on_floor and not on_floor and action_name != PLAY_ANIM_JUMP_START:
 		_cancel_action()
 
-	_update_interaction()
-
+	# A aterrissagem é detectada antes do E: se o jogador interagir no frame
+	# do pouso, o Plant/Harvest do E tem prioridade sobre o Land.
 	if not on_floor:
 		has_airborne_frame = true
 	elif has_airborne_frame:
 		has_airborne_frame = false
 		play_action(PLAY_ANIM_LAND, LAND_TIME)
+
+	_update_interaction()
 
 	# Locomoção nunca sobrescreve um one-shot ativo.
 	if action_timer <= 0.0:
@@ -230,6 +232,10 @@ func _physics_process(delta: float) -> void:
 
 func _update_interaction() -> void:
 	current_prompt = ""
+	# Qualquer E cancela o one-shot atual, mesmo sem canteiro válido por perto.
+	var interact_pressed := Input.is_action_just_pressed("interact")
+	if interact_pressed:
+		_cancel_action()
 	var world := get_parent().get_node_or_null("World")
 	if world == null or not world.has_method("get_nearest_interactable_plot"):
 		return
@@ -241,10 +247,8 @@ func _update_interaction() -> void:
 	if plot == null or not is_instance_valid(plot) or not plot.has_method("get_prompt"):
 		return
 	current_prompt = plot.get_prompt()
-	if not Input.is_action_just_pressed("interact"):
+	if not interact_pressed:
 		return
-	# Um novo E cancela imediatamente qualquer ação em andamento.
-	_cancel_action()
 	if not (plot.has_method("can_interact") and plot.can_interact()):
 		return
 	acted_plot = plot
@@ -371,7 +375,12 @@ func _play_anim(anim_name: String, one_shot: bool = false) -> void:
 	if a:
 		# Nunca forçar LOOP_LINEAR em um one-shot.
 		a.loop_mode = Animation.LOOP_NONE if one_shot else _loop_mode_for(clip)
-	if _anim.current_animation != clip or not _anim.is_playing():
+	# play() ignora um clipe já em reprodução; um one-shot repetido precisa
+	# reiniciar do quadro 0 (o 2º arg de play é custom_blend, não "restart").
+	if one_shot:
+		_anim.stop()
+		_anim.play(clip)
+	elif _anim.current_animation != clip or not _anim.is_playing():
 		_anim.play(clip)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:

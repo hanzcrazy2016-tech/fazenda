@@ -10,15 +10,16 @@ static func harvest_pop(at: Vector3) -> void:
 	var holder := Node3D.new()
 	holder.name = "HarvestPop"
 	tree.root.add_child(holder)
-	holder.global_position = at + Vector3(0.0, 0.5, 0.0)
-	holder.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	# position (local) evita get_global_transform() antes do root entrar na árvore.
+	holder.position = at + Vector3(0.0, 0.5, 0.0)
+	# TorusMesh já nasce no plano XZ; não girar o holder.
 
 	var ring := MeshInstance3D.new()
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = 0.16
 	mesh.outer_radius = 0.22
 	mesh.rings = 20
-	mesh.segments = 8
+	mesh.ring_segments = 8
 	ring.mesh = mesh
 
 	var mat := StandardMaterial3D.new()

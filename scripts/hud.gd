@@ -140,7 +140,7 @@ func _build_inventory_panel() -> void:
 		sb.border_width_bottom = 2
 		sb.border_width_left = 2
 		sb.border_width_right = 2
-		sb.border_color = Color(0.80, 0.88, 0.78, 0.55)
+		sb.border_color = Color(0.0, 0.0, 0.0, 0.75)
 		panel.add_theme_stylebox_override("panel", sb)
 		grid.add_child(panel)
 
@@ -211,6 +211,6 @@ func _update_inventory() -> void:
 		if sb != null:
 			var is_selected := i == selected
 			sb.bg_color = Color(0.20, 0.30, 0.20, 0.18) if is_selected else Color(0.08, 0.14, 0.10, 0.0)
-			sb.border_color = Color(1.0, 0.88, 0.35, 1) if is_selected else Color(0.80, 0.88, 0.78, 0.55)
+			sb.border_color = Color(1.0, 0.88, 0.35, 1) if is_selected else Color(0.0, 0.0, 0.0, 0.75)
 	if _selected_label != null:
 		_selected_label.text = "SELECIONADO: %s  x%d" % [INVENTORY_SCRIPT.slot_name(selected), inv.count(selected)]

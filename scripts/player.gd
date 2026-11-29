@@ -61,6 +61,10 @@ var was_on_floor: bool = true
 var has_airborne_frame: bool = false
 var action_timer: float = 0.0
 var action_name: String = ""
+# Eventos discretos vindos de _unhandled_input são consumidos no próximo frame físico.
+var jump_queued: bool = false
+var interact_queued: bool = false
+var move_queued: bool = false
 # Canteiro que realmente recebeu o E (não apenas o olhado/HUD).
 var acted_plot: Node3D = null
 var current_prompt: String = ""
@@ -106,6 +110,13 @@ func get_target_info() -> Dictionary:
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
 		return
+	if event.is_pressed() and not event.is_echo():
+		if event.is_action("jump"):
+			jump_queued = true
+		if event.is_action("interact"):
+			interact_queued = true
+		if event.is_action("move_forward") or event.is_action("move_back") 			or event.is_action("move_left") or event.is_action("move_right"):
+			move_queued = true
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		cam_yaw -= event.relative.x * mouse_sensitivity
 		cam_pitch -= event.relative.y * mouse_sensitivity
@@ -154,16 +165,15 @@ func _physics_process(delta: float) -> void:
 		direction = direction.normalized()
 	# Só um novo input de movimento cancela o one-shot: manter a direção
 	# pressionada não pode cortar o Land (0.2 s) no frame seguinte ao pouso.
-	var move_just_pressed := Input.is_action_just_pressed("move_forward") \
-		or Input.is_action_just_pressed("move_back") \
-		or Input.is_action_just_pressed("move_left") \
-		or Input.is_action_just_pressed("move_right")
-	if move_just_pressed:
+	if move_queued:
+		move_queued = false
 		_cancel_action()
 
 	# JumpStart é só antecipação visual: a velocidade do pulo é aplicada abaixo,
-	# neste mesmo frame de física, sem nenhum atraso.
-	if Input.is_action_just_pressed("jump"):
+	# neste mesmo frame de física, sem nenhum atraso. O evento veio de
+	# _unhandled_input para não ser perdido entre frames físicos.
+	if jump_queued:
+		jump_queued = false
 		jump_buffer_timer = jump_buffer_time
 		_cancel_action()
 		play_action(PLAY_ANIM_JUMP_START, JUMP_START_LOCK)
@@ -250,7 +260,8 @@ func _physics_process(delta: float) -> void:
 		has_airborne_frame = true
 	elif has_airborne_frame:
 		has_airborne_frame = false
-		play_action(PLAY_ANIM_LAND, LAND_TIME)
+		if action_timer <= 0.0:
+			play_action(PLAY_ANIM_LAND, LAND_TIME)
 
 	_update_interaction()
 
@@ -275,8 +286,9 @@ func _physics_process(delta: float) -> void:
 func _update_interaction() -> void:
 	current_prompt = ""
 	# Qualquer E cancela o one-shot atual, mesmo sem canteiro válido por perto.
-	var interact_pressed := Input.is_action_just_pressed("interact")
+	var interact_pressed := interact_queued
 	if interact_pressed:
+		interact_queued = false
 		_cancel_action()
 	var world := get_parent().get_node_or_null("World")
 	if world == null or not world.has_method("get_nearest_interactable_plot"):

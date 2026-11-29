@@ -10,6 +10,9 @@ Writes blender/out_actions.blend   (only Plant, Harvest and Land are added)
 Conventions (same as the locomotion clips in person_clean.blend):
   * 30 fps; the character faces Blender -Y (spine +X leans forward,
     upperleg/upperarm -X swings a limb forward, +X swings it back).
+  * The root bone is vertical: local +Y == world +Z (up) and
+    local +Z == world -Y (fore/aft). Vertical offsets MUST use channel 1;
+    channel 2 slides the whole character away from the plot.
   * Actions use a frame range 1..N so the glTF export gives exactly
     N/30 s: Plant 18f = 0.6 s, Harvest 21f = 0.7 s, Land 6f = 0.2 s.
   * All three are one-shots: no CYCLES modifier, and the last keyframe
@@ -72,6 +75,11 @@ def loc(name, x=0.0, y=0.0, z=0.0):
         pb.location = (x, y, z)
 
 
+def drop(amount):
+    """Lower the pelvis in world space (root local +Y is world up)."""
+    loc("root", 0, -amount, 0)
+
+
 def kf(frame):
     # Same channel set as the six existing actions (21 bones x 7 curves).
     for pb in arm.pose.bones:
@@ -127,7 +135,7 @@ act = ensure_action("Plant")
 neutral(1)
 
 clear_pose()                                    # small anticipation
-loc("root", 0, 0, -0.015)
+drop(0.012)
 rot("spine", 8, 0, -1.5); rot("head", -4, 0, 1)
 rot("L_upperleg", -8, 0, 1); rot("L_lowerleg", 14)
 rot("R_upperleg", -8, 0, -1); rot("R_lowerleg", 14)
@@ -136,7 +144,7 @@ rot("R_upperarm", 8, 0, -3); rot("R_lowerarm", -12)
 kf(4)
 
 clear_pose()                                    # bend over, both hands reach
-loc("root", 0, 0, -0.045)
+drop(0.015)
 rot("spine", 28, 0, -2); rot("head", -12, 0, 1)
 rot("L_upperleg", -12, 0, 2); rot("L_lowerleg", 22); rot("L_foot", -6)
 rot("R_upperleg", -12, 0, -2); rot("R_lowerleg", 22); rot("R_foot", -6)
@@ -145,7 +153,7 @@ rot("R_upperarm", -46, 0, -10); rot("R_lowerarm", -24); rot("R_hand", -6)
 kf(9)
 
 clear_pose()                                    # seed released / pat the soil
-loc("root", 0, 0, -0.065)
+drop(0.020)
 rot("spine", 33, 0, -2); rot("head", -15, 0, 1)
 rot("L_upperleg", -14, 0, 2); rot("L_lowerleg", 26); rot("L_foot", -8)
 rot("R_upperleg", -14, 0, -2); rot("R_lowerleg", 26); rot("R_foot", -8)
@@ -154,7 +162,7 @@ rot("R_upperarm", -34, 0, -9); rot("R_lowerarm", -32); rot("R_hand", -4)
 kf(12)
 
 clear_pose()                                    # start standing back up
-loc("root", 0, 0, -0.025)
+drop(0.008)
 rot("spine", 13, 0, -1); rot("head", -6)
 rot("L_upperleg", -6); rot("L_lowerleg", 10)
 rot("R_upperleg", -6); rot("R_lowerleg", 10)
@@ -173,7 +181,7 @@ act = ensure_action("Harvest")
 neutral(1)
 
 clear_pose()                                    # crouch and reach for the crop
-loc("root", 0, 0, -0.075)
+drop(0.055)
 rot("spine", 17, 0, -1.5); rot("head", -7, 0, 1)
 rot("L_upperleg", -30, 0, 3); rot("L_lowerleg", 52); rot("L_foot", -15)
 rot("R_upperleg", -30, 0, -3); rot("R_lowerleg", 52); rot("R_foot", -15)
@@ -181,9 +189,9 @@ rot("L_upperarm", -44, 0, 12); rot("L_lowerarm", -26); rot("L_hand", -10)
 rot("R_upperarm", -44, 0, -12); rot("R_lowerarm", -26); rot("R_hand", -10)
 kf(6)
 
-clear_pose()                                    # pull the arms back
-loc("root", 0, 0, -0.100)
-rot("spine", 7, 0, 1); rot("head", -2)
+clear_pose()                                    # pull the arms back, stay crouched
+drop(0.080)
+rot("spine", 14, 0, 1); rot("head", -6)
 rot("L_upperleg", -38, 0, 4); rot("L_lowerleg", 64); rot("L_foot", -19)
 rot("R_upperleg", -38, 0, -4); rot("R_lowerleg", 64); rot("R_foot", -19)
 rot("L_upperarm", 32, 0, 10); rot("L_lowerarm", 22); rot("L_hand", 8)
@@ -191,8 +199,8 @@ rot("R_upperarm", 32, 0, -10); rot("R_lowerarm", 22); rot("R_hand", 8)
 kf(10)
 
 clear_pose()                                    # hold the harvest against the chest
-loc("root", 0, 0, -0.070)
-rot("spine", -3, 0, 1); rot("head", 2)
+drop(0.050)
+rot("spine", 12, 0, 1); rot("head", -5)
 rot("L_upperleg", -28, 0, 3); rot("L_lowerleg", 48); rot("L_foot", -14)
 rot("R_upperleg", -28, 0, -3); rot("R_lowerleg", 48); rot("R_foot", -14)
 rot("L_upperarm", 40, 0, 8); rot("L_lowerarm", 28); rot("L_hand", 10)
@@ -200,7 +208,7 @@ rot("R_upperarm", 40, 0, -8); rot("R_lowerarm", 28); rot("R_hand", 10)
 kf(13)
 
 clear_pose()                                    # rise with the crop
-loc("root", 0, 0, -0.030)
+drop(0.015)
 rot("spine", 2); rot("head", -1)
 rot("L_upperleg", -12, 0, 1); rot("L_lowerleg", 20); rot("L_foot", -6)
 rot("R_upperleg", -12, 0, -1); rot("R_lowerleg", 20); rot("R_foot", -6)
@@ -217,7 +225,6 @@ finalize(act, 1, 21)
 act = ensure_action("Land")
 
 clear_pose()                                    # still in the falling pose
-loc("root", 0, 0, 0.005)
 rot("spine", 3); rot("head", -2)
 rot("L_upperleg", -8, 0, 1); rot("L_lowerleg", 16); rot("L_foot", -5)
 rot("R_upperleg", -8, 0, -1); rot("R_lowerleg", 16); rot("R_foot", -5)
@@ -226,7 +233,7 @@ rot("R_upperarm", -12, 0, -4); rot("R_lowerarm", -8)
 kf(1)
 
 clear_pose()                                    # impact absorbed
-loc("root", 0, 0, -0.055)
+drop(0.050)
 rot("spine", 12, 0, -1); rot("head", -5)
 rot("L_upperleg", -27, 0, 3); rot("L_lowerleg", 52); rot("L_foot", -16)
 rot("R_upperleg", -27, 0, -3); rot("R_lowerleg", 52); rot("R_foot", -16)
@@ -258,6 +265,7 @@ lines = [
     "Output: " + OUT,
     "Rig: object Armature, %d bones, mesh tmpsepuknj1.ply" % len(BONE_NAMES),
     "FPS: %d" % FPS,
+    "Root vertical = location channel 1 (local +Y is world up); channel 2 kept at 0 (no fore/aft slide).",
     "",
     "Actions authored (one-shots, no cycle modifier):",
 ]

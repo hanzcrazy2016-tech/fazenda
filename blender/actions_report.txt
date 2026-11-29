@@ -3,6 +3,7 @@ Source copy: C:\Users\maico\.local\share\opencode\worktree\ae11ae\animacoes\blen
 Output: C:\Users\maico\.local\share\opencode\worktree\ae11ae\animacoes\blender\out_actions.blend
 Rig: object Armature, 21 bones, mesh tmpsepuknj1.ply
 FPS: 30
+Root vertical = location channel 1 (local +Y is world up); channel 2 kept at 0 (no fore/aft slide).
 
 Actions authored (one-shots, no cycle modifier):
 Plant: frames 1-18, 18 frames, 0.600 s, 147 fcurves

@@ -180,10 +180,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
 
-	# Reserva o custo de um pulo: correr nunca pode deixar a stamina abaixo
-	# disso, senão o pulo para de responder no meio da corrida.
+	# Reserva o custo de um pulo: o dreno para nesse piso, mas a decisão de
+	# correr NÃO pode usar o mesmo limite com ">", senão stamina fica exatamente
+	# no piso e o estado oscila Run/Walk a cada frame (parece tremor).
 	var run_floor := stamina_jump_cost + 0.1
-	var wants_run := Input.is_action_pressed("run") and moving and on_floor and stamina > run_floor
+	var wants_run := Input.is_action_pressed("run") and moving and on_floor and stamina > 0.1
 	var current_speed := run_speed if wants_run else speed
 	var target_vel := direction * current_speed if moving else Vector3.ZERO
 	var accel_rate := acceleration if moving else deceleration

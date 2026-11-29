@@ -51,11 +51,6 @@ func _init() -> void:
 		if inv.seed_count(kind) != seeds_before + 1:
 			failures.append("harvest must return one seed")
 
-	await _press(69)
-	await process_frame
-	if not bool(inv.get("open")):
-		failures.append("E must open inventory")
-
 	await _press(51)
 	await process_frame
 	if int(inv.get("selected")) != 2:

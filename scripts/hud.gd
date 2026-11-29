@@ -82,7 +82,7 @@ func _build_inventory_panel() -> void:
 	_inv_panel.anchor_bottom = 1.0
 	_inv_panel.offset_left = 16.0
 	_inv_panel.offset_top = -140.0
-	_inv_panel.offset_right = 466.0
+	_inv_panel.offset_right = 586.0
 	_inv_panel.offset_bottom = -16.0
 	add_child(_inv_panel)
 
@@ -92,14 +92,14 @@ func _build_inventory_panel() -> void:
 	_inv_panel.add_child(bg)
 
 	var title := Label.new()
-	title.text = "INVENTÁRIO  (E: fechar  |  1-8: selecionar)"
+	title.text = "INVENTÁRIO  (1-8: selecionar)"
 	title.position = Vector2(10, 6)
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	title.add_theme_constant_override("outline_size", 3)
 	_inv_panel.add_child(title)
 
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 8
 	grid.position = Vector2(10, 30)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
@@ -107,7 +107,7 @@ func _build_inventory_panel() -> void:
 
 	for i in range(INVENTORY_SCRIPT.SLOT_COUNT):
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(106, 38)
+		panel.custom_minimum_size = Vector2(64, 38)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.16, 0.22, 0.18, 0.95)
 		sb.border_width_left = 2
@@ -122,7 +122,7 @@ func _build_inventory_panel() -> void:
 		panel.add_child(row)
 
 		var icon := ColorRect.new()
-		icon.custom_minimum_size = Vector2(20, 20)
+		icon.custom_minimum_size = Vector2(14, 14)
 		icon.color = INVENTORY_SCRIPT.slot_color(i)
 		row.add_child(icon)
 
@@ -136,7 +136,7 @@ func _build_inventory_panel() -> void:
 		_slot_icons.append(icon)
 		_slot_counts.append(label)
 
-	_inv_panel.visible = false
+	_inv_panel.visible = true
 
 func _update_inventory() -> void:
 	if _inv_panel == null or not _player.has_method("get_inventory"):
@@ -144,9 +144,7 @@ func _update_inventory() -> void:
 	var inv = _player.get_inventory()
 	if inv == null:
 		return
-	_inv_panel.visible = bool(inv.get("open"))
-	if not _inv_panel.visible:
-		return
+	_inv_panel.visible = true
 	for i in range(_slot_counts.size()):
 		_slot_counts[i].text = "%d  %s" % [inv.count(i), INVENTORY_SCRIPT.slot_name(i)]
 		_slot_icons[i].color = INVENTORY_SCRIPT.slot_color(i)

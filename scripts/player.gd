@@ -120,9 +120,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			jump_queued = true
 		if event.is_action("interact"):
 			interact_queued = true
-		if event.is_action("inventory"):
-			inventory.toggle()
-			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if inventory.open else Input.MOUSE_MODE_CAPTURED)
 		if event is InputEventKey:
 			for i in range(8):
 				if event.keycode == KEY_1 + i or event.physical_keycode == KEY_1 + i:
@@ -141,10 +138,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			spring_arm.spring_length = clamp(spring_arm.spring_length + CAM_ZOOM_STEP, CAM_ZOOM_MIN, CAM_ZOOM_MAX)
 	if event.is_action_pressed("ui_cancel"):
-		if inventory.open:
-			inventory.close()
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-		elif Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)

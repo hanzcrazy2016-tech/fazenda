@@ -204,7 +204,14 @@ func _physics_process(delta: float) -> void:
 
 	if moving:
 		var target_rot := atan2(direction.x, direction.z)
-		visual.rotation.y = lerp_angle(visual.rotation.y, target_rot, rotation_speed * delta)
+		var turn_weight := clampf(rotation_speed * delta, 0.0, 1.0)
+		# Mudanças bruscas de direção (diagonal/inversão) viram rápido para o
+		# corpo não ficar de lado enquanto o movimento já mudou.
+		if absf(angle_difference(visual.rotation.y, target_rot)) > 0.5:
+			turn_weight = minf(1.0, turn_weight * 3.0)
+		visual.rotation.y = lerp_angle(visual.rotation.y, target_rot, turn_weight)
+		visual.rotation.x = 0.0
+		visual.rotation.z = 0.0
 	elif action_timer > 0.0 and acted_plot != null and is_instance_valid(acted_plot):
 		# Durante Plant/Harvest olha para o canteiro que recebeu o E.
 		var to_plot := acted_plot.global_position - global_position
@@ -220,7 +227,8 @@ func _physics_process(delta: float) -> void:
 			var plot_rot := atan2(to_plot.x, to_plot.z)
 			visual.rotation.y = lerp_angle(visual.rotation.y, plot_rot, rotation_speed * delta)
 
-	var can_jump := jump_buffer_timer > 0.0 and (on_floor or coyote_timer > 0.0) and stamina >= stamina_jump_cost
+	# Pulo nunca é travado por stamina: o jogador precisa responder sempre.
+	var can_jump := jump_buffer_timer > 0.0 and (on_floor or coyote_timer > 0.0)
 	if can_jump:
 		velocity.y = jump_velocity
 		jump_buffer_timer = 0.0

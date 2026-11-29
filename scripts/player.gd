@@ -308,16 +308,21 @@ func _update_interaction() -> void:
 		plot = world.get_nearest_interactable_plot(global_position, 2.2) as Node3D
 	if plot == null or not is_instance_valid(plot) or not plot.has_method("get_prompt"):
 		return
+	var display_plot: Node3D = plot
+	if targeted_plot != null and is_instance_valid(targeted_plot) and global_position.distance_to(targeted_plot.global_position) <= 2.2:
+		display_plot = targeted_plot
 	var kind: int = int(plot.get("kind"))
-	if plot.get("state") == 0:
+	if display_plot.get("state") == 0:
 		var selected: int = int(inventory.get("selected"))
 		if selected >= 0 and selected < 4:
 			kind = selected
 			current_prompt = "F: Plantar " + INVENTORY_SCRIPT.CROP_NAMES[kind]
+			if inventory.seed_count(kind) <= 0:
+				current_prompt = "Sem semente de " + INVENTORY_SCRIPT.CROP_NAMES[kind]
 		else:
 			current_prompt = "Selecione uma semente (1-4)"
 	else:
-		current_prompt = plot.get_prompt()
+		current_prompt = display_plot.get_prompt()
 	if not interact_pressed:
 		return
 	if not (plot.has_method("can_interact") and plot.can_interact()):
@@ -386,7 +391,7 @@ func _update_target() -> void:
 		return
 	if owner.has_method("get_crop_name"):
 		targeted_plot = owner as Node3D
-		target_info["name"] = owner.get_crop_name()
+		target_info["name"] = owner.get_display_name()
 		var st: int = owner.get("state")
 		if st == 0:
 			target_info["status"] = "Canteiro vazio"
@@ -394,9 +399,8 @@ func _update_target() -> void:
 			target_info["status"] = "Crescendo..."
 		elif st == 2:
 			target_info["status"] = "Pronto para colher"
-		if owner.has_method("can_interact") and owner.can_interact() and global_position.distance_to(owner.global_position) <= 2.2:
-			var verb := "Plantar" if st == 0 else "Colher"
-			target_info["action"] = "[F] %s %s" % [verb, owner.get_crop_name().to_lower()]
+		# A ação fica só no PromptLabel (player.gd:_update_interaction) para
+		# evitar duas frases diferentes no centro e na parte inferior da tela.
 	else:
 		var dn := ""
 		if owner.has_method("get_display_name"):

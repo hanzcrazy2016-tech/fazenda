@@ -194,7 +194,7 @@ func get_crop_name() -> String:
 	return "Cultivo"
 
 func get_display_name() -> String:
-	return get_crop_name()
+	return "Canteiro"
 
 func _build_crop(parent: Node3D) -> void:
 	if state == PlotState.EMPTY:

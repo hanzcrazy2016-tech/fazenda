@@ -92,7 +92,7 @@ func _build_inventory_panel() -> void:
 	_inv_panel.add_child(bg)
 
 	var title := Label.new()
-	title.text = "INVENTÁRIO  (1-8: selecionar)"
+	title.text = "INVENTÁRIO  1-4: sementes | 5-8: colheitas"
 	title.position = Vector2(10, 6)
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	title.add_theme_constant_override("outline_size", 3)
@@ -107,7 +107,8 @@ func _build_inventory_panel() -> void:
 
 	for i in range(INVENTORY_SCRIPT.SLOT_COUNT):
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(64, 38)
+		panel.custom_minimum_size = Vector2(70, 38)
+		panel.tooltip_text = INVENTORY_SCRIPT.slot_name(i)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.16, 0.22, 0.18, 0.95)
 		sb.border_width_left = 2

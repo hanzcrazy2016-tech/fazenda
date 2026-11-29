@@ -53,18 +53,21 @@ func get_prompt() -> String:
 			return "E: Colher"
 	return ""
 
-func interact(_player: Node = null) -> void:
+func interact(_player: Node = null) -> String:
 	if Engine.is_editor_hint():
-		return
+		return ""
 	if state == PlotState.EMPTY:
 		state = PlotState.GROWING
 		grow_timer = grow_time
 		_rebuild_visuals()
+		return "Plant"
 	elif state == PlotState.READY:
 		state = PlotState.EMPTY
 		grow_timer = 0.0
 		_rebuild_visuals()
 		harvested.emit()
+		return "Harvest"
+	return ""
 
 func _ensure_area() -> void:
 	if _area and is_instance_valid(_area):

@@ -1,0 +1,16 @@
+opened C:\Users\maico\.local\share\opencode\worktree\ae11ae\animacoes\blender\out_locomotion.blend
+append candidates: Harvest, Land, Plant
+Fall frames=1..9
+Harvest frames=1..21
+Idle frames=1..30
+Jump frames=1..9
+JumpStart frames=1..6
+Land frames=1..6
+Plant frames=1..18
+Run frames=1..16
+Walk frames=1..24
+action count: 9
+saved C:\Users\maico\.local\share\opencode\worktree\ae11ae\animacoes\blender\person_final.blend
+export mode: ACTIONS
+exported C:\Users\maico\.local\share\opencode\worktree\ae11ae\animacoes\assets\models\person.glb
+VERIFICATION: PASS

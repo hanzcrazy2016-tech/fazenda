@@ -261,6 +261,7 @@ func _build_house(origin: Vector3) -> void:
 	col.shape = shape
 	col.position = Vector3(0, 1.7, 0)
 	sb.add_child(col)
+	sb.set_meta("display_name", "Casa")
 	add_child(sb)
 
 func _build_window(pos: Vector3, parent: Node3D, y_rot: float = 0.0) -> void:
@@ -321,6 +322,7 @@ func _build_barn(origin: Vector3) -> void:
 	col.shape = shape
 	col.position = Vector3(0, 1.5, 0)
 	sb.add_child(col)
+	sb.set_meta("display_name", "Celeiro")
 	add_child(sb)
 
 func _build_windmill(origin: Vector3) -> void:
@@ -351,6 +353,7 @@ func _build_windmill(origin: Vector3) -> void:
 	col.shape = shape
 	col.position = Vector3(0, 2.2, 0)
 	sb.add_child(col)
+	sb.set_meta("display_name", "Moinho")
 	add_child(sb)
 
 func _build_fence() -> void:
@@ -399,6 +402,7 @@ func _fence_collision(center: Vector3, size: Vector3) -> void:
 	col.shape = shape
 	col.position = Vector3(0, size.y * 0.5, 0)
 	sb.add_child(col)
+	sb.set_meta("display_name", "Cerca")
 	add_child(sb)
 
 func _rail(a: Vector3, b: Vector3, wood: Color, wood_dark: Color, parent: Node3D) -> void:
@@ -452,6 +456,7 @@ func _tree(pos: Vector3, s: float = 1.0, tall: bool = false) -> void:
 	shape.height = h + 0.5
 	col.shape = shape
 	col.position = Vector3(0, (h + 0.5) * 0.5, 0)
+	sb.set_meta("display_name", "Árvore")
 	sb.add_child(col)
 
 func _build_props() -> void:
@@ -498,6 +503,7 @@ func _build_well(origin: Vector3) -> void:
 	col.shape = shape
 	col.position = Vector3(0, 0.55, 0)
 	sb.add_child(col)
+	sb.set_meta("display_name", "Poço")
 	add_child(sb)
 
 func _build_hay(origin: Vector3) -> void:

@@ -3,6 +3,7 @@ extends CanvasLayer
 @onready var objective_label: Label = $HUD/ObjectiveLabel
 @onready var stamina_bar: ProgressBar = $HUD/StaminaBar
 @onready var prompt_label: Label = $PromptLabel
+@onready var target_label: Label = $TargetLabel
 
 var _player: Node
 var _world: Node
@@ -37,6 +38,22 @@ func _process(_delta: float) -> void:
 		prompt = str(_player.current_prompt)
 	prompt_label.visible = prompt != ""
 	prompt_label.text = prompt
+
+	var info := {}
+	if _player.has_method("get_target_info"):
+		info = _player.get_target_info()
+	if info.is_empty():
+		target_label.visible = false
+	else:
+		var lines: Array[String] = []
+		if info.has("name"):
+			lines.append(str(info["name"]))
+		if info.has("status"):
+			lines.append(str(info["status"]))
+		if info.has("action"):
+			lines.append(str(info["action"]))
+		target_label.text = "\n".join(lines)
+		target_label.visible = true
 
 func _resolve_nodes() -> void:
 	var root := get_tree().current_scene

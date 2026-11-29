@@ -16,6 +16,9 @@ extends CharacterBody3D
 @export var stamina_run_drain: float = 18.0
 @export var stamina_jump_cost: float = 20.0
 @export var stamina_recover: float = 22.0
+# Ao trocar de direção, a componente perpendicular da velocidade some rápido
+# para o personagem não continuar deslizando na direção anterior.
+@export var turn_damping: float = 32.0
 
 const MODEL_SCENE := preload("res://assets/models/person.glb")
 const ACTION_FX := preload("res://scripts/action_fx.gd")
@@ -178,6 +181,23 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		accel_rate = 0.0
+	var horizontal := Vector2(velocity.x, velocity.z)
+	if moving and on_floor and accel_rate > 0.0:
+		# Mantém o impulso a favor da nova direção, mas corta a componente
+		# lateral/antiga rapidamente: sem isso o personagem desliza na direção
+		# anterior quando o jogador vira o movimento.
+		var target_flat := Vector2(target_vel.x, target_vel.z)
+		var forward := target_flat.normalized()
+		var along := horizontal.dot(forward)
+		if along <= 0.0:
+			# Direção invertida (ex.: W -> S): corta o impulso antigo na hora.
+			horizontal = Vector2.ZERO
+		else:
+			var lateral := horizontal - forward * along
+			lateral = lateral.move_toward(Vector2.ZERO, turn_damping * delta)
+			horizontal = forward * along + lateral
+		velocity.x = horizontal.x
+		velocity.z = horizontal.y
 	if accel_rate > 0.0:
 		velocity.x = move_toward(velocity.x, target_vel.x, accel_rate * delta)
 		velocity.z = move_toward(velocity.z, target_vel.z, accel_rate * delta)
@@ -231,10 +251,7 @@ func _physics_process(delta: float) -> void:
 	# Locomoção nunca sobrescreve um one-shot ativo.
 	if action_timer <= 0.0:
 		if not on_floor:
-			if velocity.y > 0.0:
-				_play_anim(PLAY_ANIM_JUMP)
-			else:
-				_play_anim(PLAY_ANIM_FALL)
+			_play_anim(PLAY_ANIM_JUMP if velocity.y > 0.0 else PLAY_ANIM_FALL)
 			if _anim:
 				_anim.speed_scale = 1.0
 		elif moving:

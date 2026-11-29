@@ -3,7 +3,7 @@ extends CanvasLayer
 const INVENTORY_SCRIPT := preload("res://scripts/inventory.gd")
 
 @onready var objective_label: Label = $HUD/ObjectiveLabel
-@onready var stamina_bar: ProgressBar = $HUD/StaminaBar
+@onready var stamina_bar: ProgressBar = $StaminaBar
 @onready var prompt_label: Label = $PromptLabel
 @onready var target_label: Label = $TargetLabel
 
@@ -78,13 +78,13 @@ func _build_inventory_panel() -> void:
 	_inv_panel = Control.new()
 	_inv_panel.name = "InventoryPanel"
 	_inv_panel.anchor_left = 0.0
-	_inv_panel.anchor_top = 1.0
+	_inv_panel.anchor_top = 0.0
 	_inv_panel.anchor_right = 0.0
-	_inv_panel.anchor_bottom = 1.0
+	_inv_panel.anchor_bottom = 0.0
 	_inv_panel.offset_left = 16.0
-	_inv_panel.offset_top = -150.0
+	_inv_panel.offset_top = 56.0
 	_inv_panel.offset_right = 640.0
-	_inv_panel.offset_bottom = -12.0
+	_inv_panel.offset_bottom = 194.0
 	add_child(_inv_panel)
 
 	var bg := Panel.new()

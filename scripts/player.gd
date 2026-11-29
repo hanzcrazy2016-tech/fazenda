@@ -125,6 +125,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	action_timer = max(action_timer - delta, 0.0)
+	if action_timer <= 0.0:
+		# Um one-shot terminado não deve prender o olhar ao último canteiro.
+		acted_plot = null
+		action_name = ""
 
 	var on_floor := is_on_floor()
 	if on_floor:
@@ -145,6 +149,13 @@ func _physics_process(delta: float) -> void:
 	var moving := direction.length() > 0.001
 	if moving:
 		direction = direction.normalized()
+	# Só um novo input de movimento cancela o one-shot: manter a direção
+	# pressionada não pode cortar o Land (0.2 s) no frame seguinte ao pouso.
+	var move_just_pressed := Input.is_action_just_pressed("move_forward") \
+		or Input.is_action_just_pressed("move_back") \
+		or Input.is_action_just_pressed("move_left") \
+		or Input.is_action_just_pressed("move_right")
+	if move_just_pressed:
 		_cancel_action()
 
 	# JumpStart é só antecipação visual: a velocidade do pulo é aplicada abaixo,
@@ -174,8 +185,16 @@ func _physics_process(delta: float) -> void:
 	if moving:
 		var target_rot := atan2(direction.x, direction.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_rot, rotation_speed * delta)
-	elif acted_plot != null and is_instance_valid(acted_plot):
+	elif action_timer > 0.0 and acted_plot != null and is_instance_valid(acted_plot):
+		# Durante Plant/Harvest olha para o canteiro que recebeu o E.
 		var to_plot := acted_plot.global_position - global_position
+		to_plot.y = 0.0
+		if to_plot.length_squared() > 0.0001:
+			var plot_rot := atan2(to_plot.x, to_plot.z)
+			visual.rotation.y = lerp_angle(visual.rotation.y, plot_rot, rotation_speed * delta)
+	elif targeted_plot != null and is_instance_valid(targeted_plot):
+		# Fora de uma ação, o olhar idle segue o alvo normal (HUD/mira).
+		var to_plot := targeted_plot.global_position - global_position
 		to_plot.y = 0.0
 		if to_plot.length_squared() > 0.0001:
 			var plot_rot := atan2(to_plot.x, to_plot.z)
@@ -251,14 +270,15 @@ func _update_interaction() -> void:
 		return
 	if not (plot.has_method("can_interact") and plot.can_interact()):
 		return
-	acted_plot = plot
 	var result: Variant = plot.interact(self)
 	var action: String = ""
 	if result is String:
 		action = result
 	if action == PLAY_ANIM_PLANT:
+		acted_plot = plot
 		play_action(PLAY_ANIM_PLANT, PLANT_TIME)
 	elif action == PLAY_ANIM_HARVEST:
+		acted_plot = plot
 		play_action(PLAY_ANIM_HARVEST, HARVEST_TIME)
 		ACTION_FX.harvest_pop(plot.global_position)
 	current_prompt = plot.get_prompt()

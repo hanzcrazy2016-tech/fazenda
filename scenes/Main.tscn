@@ -95,6 +95,7 @@ current = true
 fov = 55.0
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1353281016]
+script = ExtResource("3_hud")
 
 [node name="Hint" type="Label" parent="CanvasLayer" unique_id=1351818054]
 offset_left = 16.0

@@ -32,6 +32,7 @@ var stamina: float = 100.0
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
 var was_on_floor: bool = false
+var current_prompt: String = ""
 var _model: Node3D
 var _anim: AnimationPlayer
 
@@ -51,6 +52,9 @@ func get_stamina() -> float:
 
 func get_max_stamina() -> float:
 	return max_stamina
+
+func get_interaction_prompt() -> String:
+	return current_prompt
 
 func _reset_camera() -> void:
 	cam_yaw = CAM_YAW_DEFAULT
@@ -155,8 +159,21 @@ func _physics_process(delta: float) -> void:
 		if _anim:
 			_anim.speed_scale = 1.0
 
+	_update_interaction()
 	was_on_floor = on_floor
 	move_and_slide()
+
+func _update_interaction() -> void:
+	current_prompt = ""
+	var world := get_parent().get_node_or_null("World")
+	if world == null or not world.has_method("get_nearest_interactable_plot"):
+		return
+	var plot = world.get_nearest_interactable_plot(global_position, 2.2)
+	if plot and is_instance_valid(plot) and plot.has_method("get_prompt"):
+		current_prompt = plot.get_prompt()
+		if Input.is_action_just_pressed("interact") and plot.has_method("can_interact") and plot.can_interact():
+			plot.interact(self)
+			current_prompt = plot.get_prompt()
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():

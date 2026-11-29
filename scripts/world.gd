@@ -143,10 +143,12 @@ func _build_paths() -> void:
 
 func _build_farm_plots() -> void:
 	var base := Vector3(2.6, 0.1, -0.6)
+	var kinds := [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3] # 0 milho, 1 feijão, 2 alface, 3 tomate
 	for row in range(3):
 		for col in range(4):
+			var idx := row * 4 + col
 			var pos := base + Vector3(col * 1.75, 0, row * 1.85)
-			_spawn_plot(pos, (row + col) % 3)
+			_spawn_plot(pos, kinds[idx])
 
 func _spawn_plot(pos: Vector3, kind: int) -> void:
 	var plot_script = load("res://scripts/plot.gd")

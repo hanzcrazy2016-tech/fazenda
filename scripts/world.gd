@@ -28,6 +28,7 @@ func _rebuild() -> void:
 	_build_props()
 	_build_rocks()
 	_build_flowers()
+	_build_bounds()
 	if not Engine.is_editor_hint():
 		harvest_count_changed.emit(harvest_count, harvest_goal)
 
@@ -614,3 +615,25 @@ func _build_flowers() -> void:
 			_sphere(0.03, p + Vector3(cos(a) * 0.035, h + 0.02, sin(a) * 0.035), c, self, Vector3(1,0.7,1), 5, 4)
 		_sphere(0.02, p + Vector3(0, h + 0.02, 0), Color(1.0, 0.92, 0.45), self, Vector3.ONE, 4, 3)
 		idx += 1
+
+func _build_bounds() -> void:
+	var limit := world_size * 0.5 - 0.8
+	var h := 3.0
+	var t := 0.6
+	var walls := [
+		[Vector3(0, h * 0.5, -limit), Vector3(world_size, h, t)],
+		[Vector3(0, h * 0.5, limit), Vector3(world_size, h, t)],
+		[Vector3(-limit, h * 0.5, 0), Vector3(t, h, world_size)],
+		[Vector3(limit, h * 0.5, 0), Vector3(t, h, world_size)],
+	]
+	for i in range(walls.size()):
+		var w = walls[i]
+		var sb := StaticBody3D.new()
+		sb.name = "MapBound_%d" % i
+		sb.position = w[0]
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = w[1]
+		col.shape = shape
+		sb.add_child(col)
+		add_child(sb)

@@ -87,19 +87,6 @@ func _build_inventory_panel() -> void:
 	_inv_panel.offset_bottom = 194.0
 	add_child(_inv_panel)
 
-	var bg := Panel.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg_sb := StyleBoxFlat.new()
-	bg_sb.bg_color = Color(0.05, 0.09, 0.07, 0.88)
-	bg_sb.corner_radius_top_left = 8
-	bg_sb.corner_radius_top_right = 8
-	bg_sb.corner_radius_bottom_left = 8
-	bg_sb.corner_radius_bottom_right = 8
-	bg_sb.border_width_top = 1
-	bg_sb.border_color = Color(0.30, 0.45, 0.32, 0.8)
-	bg.add_theme_stylebox_override("panel", bg_sb)
-	_inv_panel.add_child(bg)
-
 	var title := Label.new()
 	title.text = "INVENTÁRIO"
 	title.position = Vector2(12, 7)
@@ -113,7 +100,9 @@ func _build_inventory_panel() -> void:
 	legend.text = "1-4 sementes  |  5-8 colheitas"
 	legend.position = Vector2(118, 10)
 	legend.add_theme_font_size_override("font_size", 11)
-	legend.add_theme_color_override("font_color", Color(0.66, 0.74, 0.65, 1))
+	legend.add_theme_color_override("font_color", Color(0.86, 0.92, 0.85, 1))
+	legend.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	legend.add_theme_constant_override("outline_size", 3)
 	_inv_panel.add_child(legend)
 
 	_selected_label = Label.new()
@@ -127,7 +116,7 @@ func _build_inventory_panel() -> void:
 	var line := ColorRect.new()
 	line.position = Vector2(12, 46)
 	line.size = Vector2(612, 1)
-	line.color = Color(0.32, 0.46, 0.34, 0.7)
+	line.color = Color(0.32, 0.46, 0.34, 0.35)
 	_inv_panel.add_child(line)
 
 	var grid := GridContainer.new()
@@ -142,7 +131,7 @@ func _build_inventory_panel() -> void:
 		panel.custom_minimum_size = Vector2(72, 42)
 		panel.tooltip_text = INVENTORY_SCRIPT.slot_name(i)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.13, 0.20, 0.15, 0.95)
+		sb.bg_color = Color(0.08, 0.14, 0.10, 0.0)
 		sb.corner_radius_top_left = 5
 		sb.corner_radius_top_right = 5
 		sb.corner_radius_bottom_left = 5
@@ -151,7 +140,7 @@ func _build_inventory_panel() -> void:
 		sb.border_width_bottom = 2
 		sb.border_width_left = 2
 		sb.border_width_right = 2
-		sb.border_color = Color(0.30, 0.38, 0.31, 1)
+		sb.border_color = Color(0.80, 0.88, 0.78, 0.55)
 		panel.add_theme_stylebox_override("panel", sb)
 		grid.add_child(panel)
 
@@ -221,7 +210,7 @@ func _update_inventory() -> void:
 		var sb := _slot_panels[i].get_theme_stylebox("panel") as StyleBoxFlat
 		if sb != null:
 			var is_selected := i == selected
-			sb.bg_color = Color(0.20, 0.30, 0.20, 1) if is_selected else Color(0.13, 0.20, 0.15, 0.95)
-			sb.border_color = Color(1.0, 0.88, 0.35, 1) if is_selected else Color(0.30, 0.38, 0.31, 1)
+			sb.bg_color = Color(0.20, 0.30, 0.20, 0.18) if is_selected else Color(0.08, 0.14, 0.10, 0.0)
+			sb.border_color = Color(1.0, 0.88, 0.35, 1) if is_selected else Color(0.80, 0.88, 0.78, 0.55)
 	if _selected_label != null:
 		_selected_label.text = "SELECIONADO: %s  x%d" % [INVENTORY_SCRIPT.slot_name(selected), inv.count(selected)]

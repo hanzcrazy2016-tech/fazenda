@@ -308,15 +308,31 @@ func _update_interaction() -> void:
 		plot = world.get_nearest_interactable_plot(global_position, 2.2) as Node3D
 	if plot == null or not is_instance_valid(plot) or not plot.has_method("get_prompt"):
 		return
-	current_prompt = plot.get_prompt()
+	var kind: int = int(plot.get("kind"))
+	if plot.get("state") == 0:
+		var selected: int = int(inventory.get("selected"))
+		if selected >= 0 and selected < 4:
+			kind = selected
+			current_prompt = "F: Plantar " + INVENTORY_SCRIPT.CROP_NAMES[kind]
+		else:
+			current_prompt = "Selecione uma semente (1-4)"
+	else:
+		current_prompt = plot.get_prompt()
 	if not interact_pressed:
 		return
 	if not (plot.has_method("can_interact") and plot.can_interact()):
 		return
-	var kind: int = int(plot.get("kind"))
-	if plot.get("state") == 0 and inventory.seed_count(kind) <= 0:
-		current_prompt = "Sem semente de " + INVENTORY_SCRIPT.CROP_NAMES[kind]
-		return
+	if plot.get("state") == 0:
+		var selected: int = int(inventory.get("selected"))
+		if selected < 0 or selected > 3:
+			current_prompt = "Selecione uma semente (1-4)"
+			return
+		kind = selected
+		if inventory.seed_count(kind) <= 0:
+			current_prompt = "Sem semente de " + INVENTORY_SCRIPT.CROP_NAMES[kind]
+			return
+		if plot.has_method("set_kind"):
+			plot.set_kind(kind)
 	var result: Variant = plot.interact(self)
 	var action: String = ""
 	if result is String:
@@ -380,7 +396,7 @@ func _update_target() -> void:
 			target_info["status"] = "Pronto para colher"
 		if owner.has_method("can_interact") and owner.can_interact() and global_position.distance_to(owner.global_position) <= 2.2:
 			var verb := "Plantar" if st == 0 else "Colher"
-			target_info["action"] = "[E] %s %s" % [verb, owner.get_crop_name().to_lower()]
+			target_info["action"] = "[F] %s %s" % [verb, owner.get_crop_name().to_lower()]
 	else:
 		var dn := ""
 		if owner.has_method("get_display_name"):

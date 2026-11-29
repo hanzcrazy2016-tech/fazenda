@@ -11,7 +11,7 @@ var _player: Node
 var _world: Node
 var _inv_panel: Control
 var _slot_panels: Array[PanelContainer] = []
-var _slot_icons: Array[ColorRect] = []
+var _slot_icons: Array[Panel] = []
 var _slot_counts: Array[Label] = []
 
 func _ready() -> void:
@@ -82,7 +82,7 @@ func _build_inventory_panel() -> void:
 	_inv_panel.anchor_bottom = 1.0
 	_inv_panel.offset_left = 16.0
 	_inv_panel.offset_top = -140.0
-	_inv_panel.offset_right = 586.0
+	_inv_panel.offset_right = 640.0
 	_inv_panel.offset_bottom = -16.0
 	add_child(_inv_panel)
 
@@ -118,12 +118,28 @@ func _build_inventory_panel() -> void:
 		panel.add_theme_stylebox_override("panel", sb)
 		grid.add_child(panel)
 
+		panel.custom_minimum_size = Vector2(70, 38)
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
 		panel.add_child(row)
 
-		var icon := ColorRect.new()
-		icon.custom_minimum_size = Vector2(14, 14)
-		icon.color = INVENTORY_SCRIPT.slot_color(i)
+		var key := Label.new()
+		key.text = str(i + 1)
+		key.add_theme_font_size_override("font_size", 10)
+		key.add_theme_color_override("font_color", Color(0.72, 0.76, 0.70, 1))
+		row.add_child(key)
+
+		# Semente = ícone redondo escuro; colheita = quadrado com a cor do produto.
+		var icon := Panel.new()
+		icon.custom_minimum_size = Vector2(16, 16)
+		var icon_sb := StyleBoxFlat.new()
+		icon_sb.bg_color = INVENTORY_SCRIPT.slot_color(i)
+		var radius := 8 if INVENTORY_SCRIPT.is_seed_slot(i) else 2
+		icon_sb.corner_radius_top_left = radius
+		icon_sb.corner_radius_top_right = radius
+		icon_sb.corner_radius_bottom_left = radius
+		icon_sb.corner_radius_bottom_right = radius
+		icon.add_theme_stylebox_override("panel", icon_sb)
 		row.add_child(icon)
 
 		var label := Label.new()
@@ -146,8 +162,10 @@ func _update_inventory() -> void:
 		return
 	_inv_panel.visible = true
 	for i in range(_slot_counts.size()):
-		_slot_counts[i].text = "%d  %s" % [inv.count(i), INVENTORY_SCRIPT.slot_name(i)]
-		_slot_icons[i].color = INVENTORY_SCRIPT.slot_color(i)
+		_slot_counts[i].text = "x%d" % inv.count(i)
+		var icon_sb := _slot_icons[i].get_theme_stylebox("panel") as StyleBoxFlat
+		if icon_sb != null:
+			icon_sb.bg_color = INVENTORY_SCRIPT.slot_color(i)
 		var sb := _slot_panels[i].get_theme_stylebox("panel") as StyleBoxFlat
 		if sb != null:
 			sb.border_color = Color(1.0, 0.9, 0.4, 1) if i == int(inv.get("selected")) else Color(0.35, 0.40, 0.35, 1)

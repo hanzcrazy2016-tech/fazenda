@@ -20,7 +20,9 @@ func _init() -> void:
 		failures.append("no plots")
 	else:
 		var plot = world.plots[0]
-		var kind: int = int(plot.get("kind"))
+		# Seleciona a semente de alface (slot 3) e verifica que o canteiro adota esse tipo.
+		await _press(51)
+		var kind: int = 2
 		for p in world.plots:
 			p.player_near = false
 		plot.player_near = true
@@ -32,6 +34,8 @@ func _init() -> void:
 		player._update_interaction()
 		if plot.state != 1:
 			failures.append("F on EMPTY plot must plant")
+		if int(plot.get("kind")) != kind:
+			failures.append("planted crop must follow selected seed")
 		if inv.seed_count(kind) != before - 1:
 			failures.append("plant must consume one seed")
 

@@ -37,6 +37,12 @@ func _process(delta: float) -> void:
 			state = PlotState.READY
 			_rebuild_visuals()
 
+func set_kind(new_kind: int) -> void:
+	if new_kind < 0 or new_kind > 3 or new_kind == kind:
+		return
+	kind = new_kind
+	_rebuild_visuals()
+
 func can_interact() -> bool:
 	return state == PlotState.EMPTY or state == PlotState.READY
 
@@ -46,11 +52,11 @@ func is_player_near() -> bool:
 func get_prompt() -> String:
 	match state:
 		PlotState.EMPTY:
-			return "E: Plantar"
+			return "F: Plantar"
 		PlotState.GROWING:
 			return "Crescendo..."
 		PlotState.READY:
-			return "E: Colher"
+			return "F: Colher"
 	return ""
 
 func interact(_player: Node = null) -> String:

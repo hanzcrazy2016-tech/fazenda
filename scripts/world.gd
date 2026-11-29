@@ -515,6 +515,20 @@ func _build_hay(origin: Vector3) -> void:
 	_cyl(0.62, 0.62, 0.1, Vector3(0.38, 0.58, 0), Color(0.74, 0.62, 0.28), h, 10, Vector3(0, 0, PI / 2))
 	_box(Vector3(0.9, 0.04, 0.06), Vector3(0, 0.58, 0.56), Color(0.66, 0.54, 0.24), h)
 
+	# colisão do feno
+	var sb := StaticBody3D.new()
+	sb.position = origin
+	sb.set_meta("display_name", "Feno")
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.62
+	shape.height = 1.0
+	col.shape = shape
+	col.position = Vector3(0, 0.58, 0)
+	col.rotation = Vector3(0, 0, PI * 0.5)
+	sb.add_child(col)
+	add_child(sb)
+
 func _build_crate(origin: Vector3, s: float = 1.0) -> void:
 	var c := Node3D.new()
 	c.position = origin
@@ -531,6 +545,19 @@ func _build_crate(origin: Vector3, s: float = 1.0) -> void:
 	_box(Vector3(0.08, 1.0, 0.08), Vector3(0, 0.46, 0.46), dark, c, Vector3(0.7, 0, 0))
 	_box(Vector3(0.08, 1.0, 0.08), Vector3(0, 0.46, -0.46), dark, c, Vector3(-0.7, 0, 0))
 
+	# colisão da caixa
+	var sb := StaticBody3D.new()
+	sb.position = origin
+	sb.scale = Vector3.ONE * s
+	sb.set_meta("display_name", "Caixa")
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.96, 0.96, 0.96)
+	col.shape = shape
+	col.position = Vector3(0, 0.46, 0)
+	sb.add_child(col)
+	add_child(sb)
+
 func _build_barrel(origin: Vector3) -> void:
 	var b := Node3D.new()
 	b.position = origin
@@ -541,6 +568,19 @@ func _build_barrel(origin: Vector3) -> void:
 	_cyl(0.54, 0.54, 0.08, Vector3(0, 0.76, 0), metal, b, 12)
 	_cyl(0.54, 0.54, 0.08, Vector3(0, 0.24, 0), metal, b, 12)
 	_cyl(0.46, 0.46, 0.04, Vector3(0, 1.0, 0), Color(0.50, 0.35, 0.22), b, 12)
+
+	# colisão do barril
+	var sb := StaticBody3D.new()
+	sb.position = origin
+	sb.set_meta("display_name", "Barril")
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.54
+	shape.height = 1.0
+	col.shape = shape
+	col.position = Vector3(0, 0.5, 0)
+	sb.add_child(col)
+	add_child(sb)
 
 func _build_lamp(origin: Vector3) -> void:
 	var l := Node3D.new()
@@ -559,6 +599,19 @@ func _build_lamp(origin: Vector3) -> void:
 	light.omni_range = 5.0
 	light.shadow_enabled = true
 	l.add_child(light)
+
+	# colisão da lâmpada
+	var sb := StaticBody3D.new()
+	sb.position = origin
+	sb.set_meta("display_name", "Lâmpada")
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.12
+	shape.height = 2.0
+	col.shape = shape
+	col.position = Vector3(0, 1.0, 0)
+	sb.add_child(col)
+	add_child(sb)
 
 func _build_cart(origin: Vector3) -> void:
 	var cart := Node3D.new()
@@ -579,6 +632,19 @@ func _build_cart(origin: Vector3) -> void:
 	_box(Vector3(1.2, 0.1, 0.12), Vector3(-1.35, 0.55, 0.25), wood, cart)
 	_box(Vector3(1.2, 0.1, 0.12), Vector3(-1.35, 0.55, -0.25), wood, cart)
 
+	# colisão da carroça
+	var sb := StaticBody3D.new()
+	sb.position = origin
+	sb.rotation.y = -0.35
+	sb.set_meta("display_name", "Carroça")
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(3.2, 1.1, 1.3)
+	col.shape = shape
+	col.position = Vector3(-0.3, 0.66, 0)
+	sb.add_child(col)
+	add_child(sb)
+
 func _build_scarecrow(origin: Vector3) -> void:
 	var sc := Node3D.new()
 	sc.position = origin
@@ -594,6 +660,19 @@ func _build_scarecrow(origin: Vector3) -> void:
 	_box(Vector3(0.12, 0.45, 0.12), Vector3(-0.42, 1.15, 0), cloth, sc, Vector3(0,0,0.2))
 	_box(Vector3(0.12, 0.45, 0.12), Vector3(0.42, 1.15, 0), cloth, sc, Vector3(0,0,-0.2))
 
+	# colisão do espantalho
+	var sb := StaticBody3D.new()
+	sb.position = origin
+	sb.set_meta("display_name", "Espantalho")
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.16
+	shape.height = 1.9
+	col.shape = shape
+	col.position = Vector3(0, 0.95, 0)
+	sb.add_child(col)
+	add_child(sb)
+
 func _build_rocks() -> void:
 	var rocks := [
 		[Vector3(-8.5, 0.16, 3.0), Vector3(0.75, 0.38, 0.58), Color(0.55, 0.56, 0.58)],
@@ -605,6 +684,16 @@ func _build_rocks() -> void:
 	]
 	for r in rocks:
 		_sphere(0.32, r[0], r[2], self, r[1], 7, 5)
+		var sb := StaticBody3D.new()
+		sb.position = r[0]
+		sb.set_meta("display_name", "Pedra")
+		var col := CollisionShape3D.new()
+		var shape := SphereShape3D.new()
+		shape.radius = 0.32
+		col.shape = shape
+		col.scale = r[1]
+		sb.add_child(col)
+		add_child(sb)
 
 func _build_flowers() -> void:
 	var colors := [Color(1.0, 0.45, 0.55), Color(1.0, 0.85, 0.35), Color(0.85, 0.55, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 0.55, 0.25)]

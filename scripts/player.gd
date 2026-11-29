@@ -18,6 +18,25 @@ extends CharacterBody3D
 @export var stamina_recover: float = 22.0
 
 const MODEL_SCENE := preload("res://assets/models/person.glb")
+const ACTION_FX := preload("res://scripts/action_fx.gd")
+
+# Contrato fixo de clipes (mesmos nomes exportados do Blender/GLB).
+const PLAY_ANIM_IDLE := "Idle"
+const PLAY_ANIM_WALK := "Walk"
+const PLAY_ANIM_RUN := "Run"
+const PLAY_ANIM_JUMP_START := "JumpStart"
+const PLAY_ANIM_JUMP := "Jump"
+const PLAY_ANIM_FALL := "Fall"
+const PLAY_ANIM_LAND := "Land"
+const PLAY_ANIM_PLANT := "Plant"
+const PLAY_ANIM_HARVEST := "Harvest"
+
+# Only one-shots use LOOP_NONE; locomotion clips always loop.
+const ACTION_MAX_TIME := 0.7
+const JUMP_START_LOCK := 0.12
+const LAND_TIME := 0.2
+const PLANT_TIME := 0.6
+const HARVEST_TIME := 0.7
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 const CAM_YAW_DEFAULT := 0.0
@@ -34,9 +53,15 @@ var idle_t: float = 0.0
 var stamina: float = 100.0
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
-var was_on_floor: bool = false
+# O personagem nasce no chão: isso evita um "Land" no primeiro frame.
+var was_on_floor: bool = true
+var has_airborne_frame: bool = false
+var action_timer: float = 0.0
+var action_name: String = ""
+# Canteiro que realmente recebeu o E (não apenas o olhado/HUD).
+var acted_plot: Node3D = null
 var current_prompt: String = ""
-var targeted_plot: Node = null
+var targeted_plot: Node3D = null
 var target_info: Dictionary = {}
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -99,6 +124,12 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 
+	action_timer = max(action_timer - delta, 0.0)
+	if action_timer <= 0.0:
+		# Um one-shot terminado não deve prender o olhar ao último canteiro.
+		acted_plot = null
+		action_name = ""
+
 	var on_floor := is_on_floor()
 	if on_floor:
 		coyote_timer = coyote_time
@@ -106,11 +137,6 @@ func _physics_process(delta: float) -> void:
 		coyote_timer = coyote_time
 	else:
 		coyote_timer = max(coyote_timer - delta, 0.0)
-
-	if Input.is_action_just_pressed("jump"):
-		jump_buffer_timer = jump_buffer_time
-	else:
-		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
 
 	if not on_floor:
 		var g := gravity * fall_gravity_multiplier if velocity.y < 0.0 else gravity
@@ -123,6 +149,23 @@ func _physics_process(delta: float) -> void:
 	var moving := direction.length() > 0.001
 	if moving:
 		direction = direction.normalized()
+	# Só um novo input de movimento cancela o one-shot: manter a direção
+	# pressionada não pode cortar o Land (0.2 s) no frame seguinte ao pouso.
+	var move_just_pressed := Input.is_action_just_pressed("move_forward") \
+		or Input.is_action_just_pressed("move_back") \
+		or Input.is_action_just_pressed("move_left") \
+		or Input.is_action_just_pressed("move_right")
+	if move_just_pressed:
+		_cancel_action()
+
+	# JumpStart é só antecipação visual: a velocidade do pulo é aplicada abaixo,
+	# neste mesmo frame de física, sem nenhum atraso.
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer_timer = jump_buffer_time
+		_cancel_action()
+		play_action(PLAY_ANIM_JUMP_START, JUMP_START_LOCK)
+	else:
+		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
 
 	var wants_run := Input.is_action_pressed("run") and moving and on_floor and stamina > 0.1
 	var current_speed := run_speed if wants_run else speed
@@ -142,6 +185,20 @@ func _physics_process(delta: float) -> void:
 	if moving:
 		var target_rot := atan2(direction.x, direction.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_rot, rotation_speed * delta)
+	elif action_timer > 0.0 and acted_plot != null and is_instance_valid(acted_plot):
+		# Durante Plant/Harvest olha para o canteiro que recebeu o E.
+		var to_plot := acted_plot.global_position - global_position
+		to_plot.y = 0.0
+		if to_plot.length_squared() > 0.0001:
+			var plot_rot := atan2(to_plot.x, to_plot.z)
+			visual.rotation.y = lerp_angle(visual.rotation.y, plot_rot, rotation_speed * delta)
+	elif targeted_plot != null and is_instance_valid(targeted_plot):
+		# Fora de uma ação, o olhar idle segue o alvo normal (HUD/mira).
+		var to_plot := targeted_plot.global_position - global_position
+		to_plot.y = 0.0
+		if to_plot.length_squared() > 0.0001:
+			var plot_rot := atan2(to_plot.x, to_plot.z)
+			visual.rotation.y = lerp_angle(visual.rotation.y, plot_rot, rotation_speed * delta)
 
 	var can_jump := jump_buffer_timer > 0.0 and (on_floor or coyote_timer > 0.0) and stamina >= stamina_jump_cost
 	if can_jump:
@@ -156,50 +213,81 @@ func _physics_process(delta: float) -> void:
 	else:
 		stamina = min(stamina + stamina_recover * delta, max_stamina)
 
+	# Sair do chão cancela qualquer one-shot em andamento — exceto o JumpStart,
+	# que é disparado justamente pelo pulo e deve manter seu lock visual curto.
+	if was_on_floor and not on_floor and action_name != PLAY_ANIM_JUMP_START:
+		_cancel_action()
+
+	# A aterrissagem é detectada antes do E: se o jogador interagir no frame
+	# do pouso, o Plant/Harvest do E tem prioridade sobre o Land.
 	if not on_floor:
-		if velocity.y > 0.0:
-			_play_anim("Jump")
-		else:
-			_play_anim("Fall")
-		if _anim:
-			_anim.speed_scale = 1.0
-	elif moving:
-		if wants_run:
-			_play_anim("Run")
-		else:
-			_play_anim("Walk")
-		if _anim:
-			_anim.speed_scale = 1.0
-	else:
-		_play_anim("Idle")
-		if _anim:
-			_anim.speed_scale = 1.0
+		has_airborne_frame = true
+	elif has_airborne_frame:
+		has_airborne_frame = false
+		play_action(PLAY_ANIM_LAND, LAND_TIME)
 
 	_update_interaction()
+
+	# Locomoção nunca sobrescreve um one-shot ativo.
+	if action_timer <= 0.0:
+		if not on_floor:
+			if velocity.y > 0.0:
+				_play_anim(PLAY_ANIM_JUMP)
+			else:
+				_play_anim(PLAY_ANIM_FALL)
+			if _anim:
+				_anim.speed_scale = 1.0
+		elif moving:
+			_play_anim(PLAY_ANIM_RUN if wants_run else PLAY_ANIM_WALK)
+			if _anim:
+				_anim.speed_scale = 1.0
+		else:
+			_play_anim(PLAY_ANIM_IDLE)
+			if _anim:
+				_anim.speed_scale = 1.0
+
 	was_on_floor = on_floor
 	move_and_slide()
 
 func _update_interaction() -> void:
 	current_prompt = ""
+	# Qualquer E cancela o one-shot atual, mesmo sem canteiro válido por perto.
+	var interact_pressed := Input.is_action_just_pressed("interact")
+	if interact_pressed:
+		_cancel_action()
 	var world := get_parent().get_node_or_null("World")
 	if world == null or not world.has_method("get_nearest_interactable_plot"):
 		return
-	var plot = null
-	if targeted_plot and is_instance_valid(targeted_plot) and targeted_plot.has_method("can_interact") and targeted_plot.can_interact() and global_position.distance_to(targeted_plot.global_position) <= 2.2:
+	var plot: Node3D = null
+	if targeted_plot != null and is_instance_valid(targeted_plot) and targeted_plot.has_method("can_interact") and targeted_plot.can_interact() and global_position.distance_to(targeted_plot.global_position) <= 2.2:
 		plot = targeted_plot
 	else:
-		plot = world.get_nearest_interactable_plot(global_position, 2.2)
-	if plot and is_instance_valid(plot) and plot.has_method("get_prompt"):
-		current_prompt = plot.get_prompt()
-		if Input.is_action_just_pressed("interact") and plot.has_method("can_interact") and plot.can_interact():
-			plot.interact(self)
-			current_prompt = plot.get_prompt()
+		plot = world.get_nearest_interactable_plot(global_position, 2.2) as Node3D
+	if plot == null or not is_instance_valid(plot) or not plot.has_method("get_prompt"):
+		return
+	current_prompt = plot.get_prompt()
+	if not interact_pressed:
+		return
+	if not (plot.has_method("can_interact") and plot.can_interact()):
+		return
+	var result: Variant = plot.interact(self)
+	var action: String = ""
+	if result is String:
+		action = result
+	if action == PLAY_ANIM_PLANT:
+		acted_plot = plot
+		play_action(PLAY_ANIM_PLANT, PLANT_TIME)
+	elif action == PLAY_ANIM_HARVEST:
+		acted_plot = plot
+		play_action(PLAY_ANIM_HARVEST, HARVEST_TIME)
+		ACTION_FX.harvest_pop(plot.global_position)
+	current_prompt = plot.get_prompt()
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
-		if _anim and _anim.has_animation("Idle"):
-			if _anim.current_animation != "Idle":
-				_anim.play("Idle")
+		if _anim and _anim.has_animation(PLAY_ANIM_IDLE):
+			if _anim.current_animation != PLAY_ANIM_IDLE:
+				_anim.play(PLAY_ANIM_IDLE)
 		return
 	_update_target()
 
@@ -231,7 +319,7 @@ func _update_target() -> void:
 	if owner == null:
 		return
 	if owner.has_method("get_crop_name"):
-		targeted_plot = owner
+		targeted_plot = owner as Node3D
 		target_info["name"] = owner.get_crop_name()
 		var st: int = owner.get("state")
 		if st == 0:
@@ -252,26 +340,68 @@ func _update_target() -> void:
 		if dn != "":
 			target_info["name"] = dn
 
-func _play_anim(anim_name: String) -> void:
-	if not _anim:
+# Estado de ação: um one-shot segura a locomoção até o timer acabar.
+# O timer é sempre limitado a ACTION_MAX_TIME (0.7 s).
+func play_action(name: String, duration: float) -> void:
+	if Engine.is_editor_hint():
 		return
-	var name := anim_name
-	if not _anim.has_animation(name):
-		for a in _anim.get_animation_list():
-			if a.to_lower().contains(anim_name.to_lower()):
-				name = a
-				break
-	if not _anim.has_animation(name):
+	action_name = name
+	action_timer = clampf(duration, 0.0, ACTION_MAX_TIME)
+	_play_anim(name, true)
+	if _anim:
+		_anim.speed_scale = 1.0
+
+func _cancel_action() -> void:
+	action_timer = 0.0
+	action_name = ""
+
+func _is_one_shot(anim_name: String) -> bool:
+	return anim_name == PLAY_ANIM_JUMP_START or anim_name == PLAY_ANIM_LAND \
+		or anim_name == PLAY_ANIM_PLANT or anim_name == PLAY_ANIM_HARVEST \
+		or anim_name.to_lower().contains("jumpstart")
+
+func _loop_mode_for(anim_name: String) -> int:
+	return Animation.LOOP_NONE if _is_one_shot(anim_name) else Animation.LOOP_LINEAR
+
+func _resolve_clip(anim_name: String) -> String:
+	if _anim == null:
+		return ""
+	if _anim.has_animation(anim_name):
+		return anim_name
+	var needle := anim_name.to_lower()
+	for a in _anim.get_animation_list():
+		if a.to_lower() == needle:
+			return a
+	# Fallback tolerante a sufixos de export, mas nunca confunde "Jump" com "JumpStart".
+	for a in _anim.get_animation_list():
+		var lower := a.to_lower()
+		if not lower.contains(needle):
+			continue
+		if needle == "jumpstart":
+			if not lower.contains("jumpstart"):
+				continue
+		elif lower.contains("jumpstart"):
+			continue
+		return a
+	return ""
+
+func _play_anim(anim_name: String, one_shot: bool = false) -> void:
+	if _anim == null:
 		return
-	var a := _anim.get_animation(name)
+	var clip := _resolve_clip(anim_name)
+	if clip == "":
+		return
+	var a := _anim.get_animation(clip)
 	if a:
-		var nl := name.to_lower()
-		if nl.contains("jumpstart"):
-			a.loop_mode = Animation.LOOP_NONE
-		else:
-			a.loop_mode = Animation.LOOP_LINEAR
-	if _anim.current_animation != name or not _anim.is_playing():
-		_anim.play(name)
+		# Nunca forçar LOOP_LINEAR em um one-shot.
+		a.loop_mode = Animation.LOOP_NONE if one_shot else _loop_mode_for(clip)
+	# play() ignora um clipe já em reprodução; um one-shot repetido precisa
+	# reiniciar do quadro 0 (o 2º arg de play é custom_blend, não "restart").
+	if one_shot:
+		_anim.stop()
+		_anim.play(clip)
+	elif _anim.current_animation != clip or not _anim.is_playing():
+		_anim.play(clip)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -301,8 +431,8 @@ func _build_character() -> void:
 		for aname in _anim.get_animation_list():
 			var a := _anim.get_animation(aname)
 			if a:
-				a.loop_mode = Animation.LOOP_LINEAR
-		_play_anim("Idle")
+				a.loop_mode = _loop_mode_for(aname)
+		_play_anim(PLAY_ANIM_IDLE)
 
 func _fit_model(inst: Node3D) -> void:
 	# Auto-fit imported model in Visual-local space: feet at y=0, centered XZ, target height ~1.7m.

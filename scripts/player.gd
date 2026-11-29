@@ -233,7 +233,7 @@ func _update_target() -> void:
 	if owner.has_method("get_crop_name"):
 		targeted_plot = owner
 		target_info["name"] = owner.get_crop_name()
-		var st := owner.get("state")
+		var st: int = owner.get("state")
 		if st == 0:
 			target_info["status"] = "Canteiro vazio"
 		elif st == 1:

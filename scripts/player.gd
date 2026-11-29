@@ -170,7 +170,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
 
-	var wants_run := Input.is_action_pressed("run") and moving and on_floor and stamina > 0.1
+	# Reserva o custo de um pulo: correr nunca pode deixar a stamina abaixo
+	# disso, senão o pulo para de responder no meio da corrida.
+	var run_floor := stamina_jump_cost + 0.1
+	var wants_run := Input.is_action_pressed("run") and moving and on_floor and stamina > run_floor
 	var current_speed := run_speed if wants_run else speed
 	var target_vel := direction * current_speed if moving else Vector3.ZERO
 	var accel_rate := acceleration if moving else deceleration
@@ -203,13 +206,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, target_vel.z, accel_rate * delta)
 
 	if moving:
-		var target_rot := atan2(direction.x, direction.z)
-		var turn_weight := clampf(rotation_speed * delta, 0.0, 1.0)
-		# Mudanças bruscas de direção (diagonal/inversão) viram rápido para o
-		# corpo não ficar de lado enquanto o movimento já mudou.
-		if absf(angle_difference(visual.rotation.y, target_rot)) > 0.5:
-			turn_weight = minf(1.0, turn_weight * 3.0)
-		visual.rotation.y = lerp_angle(visual.rotation.y, target_rot, turn_weight)
+		# Olhar exatamente para onde o corpo está indo evita o "tilt" quando
+		# o jogador corre e troca de direção com WASD.
+		visual.rotation.y = atan2(direction.x, direction.z)
 		visual.rotation.x = 0.0
 		visual.rotation.z = 0.0
 	elif action_timer > 0.0 and acted_plot != null and is_instance_valid(acted_plot):
@@ -227,8 +226,7 @@ func _physics_process(delta: float) -> void:
 			var plot_rot := atan2(to_plot.x, to_plot.z)
 			visual.rotation.y = lerp_angle(visual.rotation.y, plot_rot, rotation_speed * delta)
 
-	# Pulo nunca é travado por stamina: o jogador precisa responder sempre.
-	var can_jump := jump_buffer_timer > 0.0 and (on_floor or coyote_timer > 0.0)
+	var can_jump := jump_buffer_timer > 0.0 and (on_floor or coyote_timer > 0.0) and stamina >= stamina_jump_cost
 	if can_jump:
 		velocity.y = jump_velocity
 		jump_buffer_timer = 0.0
@@ -237,7 +235,7 @@ func _physics_process(delta: float) -> void:
 		on_floor = false
 
 	if wants_run:
-		stamina = max(stamina - stamina_run_drain * delta, 0.0)
+		stamina = max(stamina - stamina_run_drain * delta, run_floor)
 	else:
 		stamina = min(stamina + stamina_recover * delta, max_stamina)
 

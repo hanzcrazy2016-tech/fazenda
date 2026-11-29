@@ -23,6 +23,9 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 const CAM_YAW_DEFAULT := 0.0
 const CAM_PITCH_DEFAULT := -0.32
 const CAM_DISTANCE_DEFAULT := 3.8
+const CAM_ZOOM_MIN := 1.8
+const CAM_ZOOM_MAX := 7.0
+const CAM_ZOOM_STEP := 0.4
 
 var cam_yaw: float = CAM_YAW_DEFAULT
 var cam_pitch: float = CAM_PITCH_DEFAULT
@@ -45,18 +48,6 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_build_character()
-	_reset_camera()
-
-func get_stamina() -> float:
-	return stamina
-
-func get_max_stamina() -> float:
-	return max_stamina
-
-func get_interaction_prompt() -> String:
-	return current_prompt
-
-func _reset_camera() -> void:
 	cam_yaw = CAM_YAW_DEFAULT
 	cam_pitch = CAM_PITCH_DEFAULT
 	if cam_pivot:
@@ -68,6 +59,16 @@ func _reset_camera() -> void:
 		spring_arm.position = Vector3.ZERO
 		spring_arm.rotation = Vector3.ZERO
 
+func get_stamina() -> float:
+	return stamina
+
+func get_max_stamina() -> float:
+	return max_stamina
+
+func get_interaction_prompt() -> String:
+	return current_prompt
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -77,13 +78,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		cam_pitch = clamp(cam_pitch, -1.55, 0.4)
 		cam_pivot.rotation.y = cam_yaw
 		cam_pivot.rotation.x = cam_pitch
+	if event is InputEventMouseButton and event.pressed and spring_arm:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			spring_arm.spring_length = clamp(spring_arm.spring_length - CAM_ZOOM_STEP, CAM_ZOOM_MIN, CAM_ZOOM_MAX)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			spring_arm.spring_length = clamp(spring_arm.spring_length + CAM_ZOOM_STEP, CAM_ZOOM_MIN, CAM_ZOOM_MAX)
 	if event.is_action_pressed("ui_cancel"):
 		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
-		_reset_camera()
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
@@ -120,8 +124,14 @@ func _physics_process(delta: float) -> void:
 	var accel_rate := acceleration if moving else deceleration
 	if not on_floor:
 		accel_rate *= air_control
-	velocity.x = move_toward(velocity.x, target_vel.x, accel_rate * delta)
-	velocity.z = move_toward(velocity.z, target_vel.z, accel_rate * delta)
+	elif not moving:
+		# parada imediata no chão para evitar deslizada
+		velocity.x = 0.0
+		velocity.z = 0.0
+		accel_rate = 0.0
+	if accel_rate > 0.0:
+		velocity.x = move_toward(velocity.x, target_vel.x, accel_rate * delta)
+		velocity.z = move_toward(velocity.z, target_vel.z, accel_rate * delta)
 
 	if moving:
 		var target_rot := atan2(direction.x, direction.z)

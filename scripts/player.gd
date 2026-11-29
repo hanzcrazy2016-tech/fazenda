@@ -219,8 +219,6 @@ func _physics_process(delta: float) -> void:
 		# Olhar exatamente para onde o corpo está indo evita o "tilt" quando
 		# o jogador corre e troca de direção com WASD.
 		visual.rotation.y = atan2(direction.x, direction.z)
-		visual.rotation.x = 0.0
-		visual.rotation.z = 0.0
 	elif action_timer > 0.0 and acted_plot != null and is_instance_valid(acted_plot):
 		# Durante Plant/Harvest olha para o canteiro que recebeu o E.
 		var to_plot := acted_plot.global_position - global_position
